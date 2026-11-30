@@ -123,7 +123,7 @@ androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-ru
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { module = "androidx.compose.ui:ui", version.ref = "composeUi" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3", version.ref = "material3" }
-detekt-compose-rules = { module = "io.nlopez.compose.rules:detekt", version = "0.6.9" }
+detekt-compose-rules = { module = "io.nlopez.compose.rules:detekt", version = "0.6.10" }
 
 # Compose Multiplatform. `runtime` is a thin alias onto androidx.compose.runtime, which is already
 # multiplatform; `foundation` is the real multiplatform build, since androidx's is Android-only.
@@ -208,7 +208,7 @@ kotlin-compose-compiler-plugin = { module = "org.jetbrains.kotlin:compose-compil
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 dependency-sorter = { id = "com.squareup.sort-dependencies", version = "0.21.0" }
-detekt = { id = "dev.detekt", version = "2.0.0-alpha.6" }
+detekt = { id = "dev.detekt", version = "2.0.0-alpha.7" }
 metro = { id = "dev.zacsweers.metro", version.ref = "metro" }
 apollo = { id = "com.apollographql.apollo", version.ref = "apollo" }
 # Applied by :presenter only. @CircuitSerializable is a @MetaSerializable, so this is what actually
