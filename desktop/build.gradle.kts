@@ -1,4 +1,5 @@
 import io.github.solcott.countries.build.Versions
+import org.jetbrains.compose.desktop.application.dsl.AotMode
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 // The desktop entry point, and the jvm counterpart to `:app` and `:web`. Like both of those it
@@ -80,5 +81,18 @@ compose.desktop.application {
     }
     windows { iconFile.set(project.file("icons/icon.ico")) }
     linux { iconFile.set(project.file("icons/icon.png")) }
+  }
+
+  // AOT startup, for `packageReleaseDistributionForCurrentOS` only: CMP 1.13 puts `aot` on a build
+  // type, and only `release` is configurable. AotPrebuild records a training run of the app at
+  // package time and ships the resulting AOT cache, so the installed app skips most class loading
+  // and linking on launch. It needs JDK 25 at packaging time.
+  //
+  // ProGuard is off. Release turns it on by default, and this project has never needed shrinking
+  // rules — Metro's generated graph, Apollo and kotlinx-serialization would all need keeps. AOT and
+  // shrinking are independent; turning ProGuard on is its own change.
+  buildTypes.release {
+    proguard { isEnabled = false }
+    aot { mode = AotMode.AotPrebuild }
   }
 }
