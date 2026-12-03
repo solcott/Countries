@@ -32,18 +32,18 @@ molecule = "2.2.0"
 
 # AndroidX Compose. The BOM aligns the whole androidx.compose.* family on Android — without it
 # nothing declares `foundation` or `animation`, so they drift to whatever Compose Multiplatform and
-# material3 happen to request while `ui` and `runtime` follow `composeUi`. 2026.11.01 is the BOM
-# whose core artifacts are 1.13.0.
+# material3 happen to request while `ui` and `runtime` follow `composeUi`. 2026.12.00 is the BOM
+# whose core artifacts are 1.13.1.
 #
 # 1.13.0 raised the AAR minCompileSdk to 37.1 — see `compileSdkMinor` in build-logic's Versions.
 #
 # It is applied to Android configurations ONLY (`:app`, and androidMain in `:ui`/`:presenter`).
 # Never commonMain: androidx.compose.runtime is genuinely multiplatform, so a common-scoped BOM
 # would drag jvm/native/web onto the AndroidX line too.
-composeBom = "2026.11.01"
+composeBom = "2026.12.00"
 
 # `material3` is the deliberate exception to the BOM. The BOM manages material3 too — at 1.5.0 as of
-# 2026.11.01, equal to this pin — and a direct dependency with an explicit version beats a BOM
+# 2026.12.00, equal to this pin — and a direct dependency with an explicit version beats a BOM
 # constraint only when it is higher or equal. Check that it still does after a BOM bump: a BOM that
 # pins material3 above this line wins silently.
 material3 = "1.5.0"
@@ -51,7 +51,7 @@ material3 = "1.5.0"
 # Still needed alongside the BOM, for the two coordinates it cannot reach from an Android-only
 # scope: `androidx-compose-ui` in :app, and `androidx-compose-runtime-retain`, which is declared in
 # :presenter's commonMain because it has no Compose Multiplatform equivalent.
-composeUi = "1.13.0"
+composeUi = "1.13.1"
 
 # Compose Multiplatform. androidx.compose.foundation is Android-only, so `foundation` (and the
 # TextFieldState in CountryListScreen.State) has to come from here.
@@ -60,15 +60,17 @@ composeUi = "1.13.0"
 # system font manager in a browser, so before 1.12 every emoji and every non-Latin script rendered
 # as tofu. See the fonts note in AGENTS.md — do not bundle fallback fonts.
 #
-# On the 1.13 release candidate so the non-Android targets stay on the same Compose line as the
-# AndroidX 1.13.0 the BOM puts on Android. Move to 1.13.0 when it ships.
-composeMultiplatform = "1.13.0-rc01"
+# On the 1.13 line so the non-Android targets stay on the same Compose line as the AndroidX 1.13.x
+# the BOM puts on Android. CMP 1.13.0 is based on Jetpack 1.13.0; the BOM's 1.13.1 is a patch on
+# the same line, so the two still agree.
+composeMultiplatform = "1.13.0"
 
 # Compose Multiplatform's material3 is versioned separately from the rest of CMP — this does NOT
-# track composeMultiplatform. 1.13.0-rc01 wants core 1.13.0-rc01, and it aliases androidx material3
-# 1.5.0-rc01 — older than the `material3` above, so ours wins. The CMP plugin's own default accessor is far behind and would
-# pull an androidx material3 several minor lines backwards; always set this explicitly.
-composeMaterial3 = "1.13.0-rc01"
+# track composeMultiplatform. 1.13.0 wants core 1.13.0, and it is based on androidx material3 1.5.0
+# — equal to the `material3` above, so ours still wins. The CMP plugin's own default accessor is far
+# behind and would pull an androidx material3 several minor lines backwards; always set this
+# explicitly.
+composeMaterial3 = "1.13.0"
 
 # Material 3 adaptive, for ListDetailPaneScaffold. Its own version line too, and for the same
 # reason: it does not track composeMultiplatform. The androidx.compose.material3.adaptive
