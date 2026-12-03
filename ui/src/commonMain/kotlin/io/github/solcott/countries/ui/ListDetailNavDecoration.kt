@@ -155,6 +155,10 @@ internal class ListDetailNavDecoration(
  *
  * A hidden `AnimatedPane` does not compose its content at all, so anything reaching here is on
  * screen and should be running.
+ *
+ * That also makes it visible. Since Circuit 0.40 this overload reports `RecordLifecycle.isVisible`
+ * equal to `isActive`, so both read true here. The experimental `isVisible` overload would only be
+ * needed for a pane that is active but off screen, and this decoration never has one.
  */
 @Composable
 @NonRestartableComposable
