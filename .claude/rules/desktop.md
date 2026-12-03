@@ -15,6 +15,16 @@ paths:
   cache) and `java.naming`/`jdk.crypto.ec` (OkHttp TLS). `run` uses the full JDK, so a missing
   module shows up only in an *installed* build, as a crash on the first query. **Test packaging
   changes with `packageDistributionForCurrentOS`, never `run`.**
+- **AOT startup is on the `release` build type only** — `packageReleaseDistributionForCurrentOS`.
+  CMP 1.13's `aot { mode = AotMode.AotPrebuild }` exists only on a build type, so the plain
+  `packageDistributionForCurrentOS` does not get it. The release package's first window appears in
+  about 0.55 s against 1.25 s (measured 2026-12-03). Three things fail without warning:
+  - **The training run waits for the app to exit.** The plugin launches the packaged app with
+    `-Dcompose.aot.training-run=true` and records until it quits. `Main.kt` exits after
+    `AOT_TRAINING_RUN_LENGTH` when it sees that property; remove that and the package task hangs.
+  - **AotPrebuild needs JDK 25 at packaging time** (the daemon's Corretto 25 is what packages).
+  - **ProGuard is off for release.** Release turns it on by default, and this project has no keep
+    rules for Metro, Apollo or kotlinx-serialization.
 - **The window is `androidx.compose.ui.window.v2`** (`@OptIn(ExperimentalComposeUiApi::class)`),
   which is what makes `minSize` (480×600) a `Window` parameter. If the API moves before
   stabilisation, only `Main.kt`'s imports change.
@@ -42,6 +52,7 @@ a pid or use the hot-reload MCP tools. Running under hot reload: the `desktop-ap
 ./gradlew :desktop:run
 ./gradlew :desktop:packageUberJarForCurrentOS      # → desktop/build/compose/jars
 ./gradlew :desktop:packageDistributionForCurrentOS # → desktop/build/compose/binaries
+./gradlew :desktop:packageReleaseDistributionForCurrentOS # the same, with the AOT cache
 
 # Desktop app under Compose Hot Reload. Edits anywhere in `:ui` land in the running window in
 # about a second, which is the fastest way to see a UI change on any platform here. The MCP server

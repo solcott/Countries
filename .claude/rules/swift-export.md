@@ -16,8 +16,8 @@ the Kotlin build warns about any of it; the first signal is the iOS build, or a 
   Swift sees `CountryListUiState`/`CountryDetailUiState`, never `CountryListScreen.State` (it holds
   a `TextFieldState`). Keep `eventSink` `internal` — exporting `Event` risks dragging its sibling
   `State` along.
-- **Sealed types that cross to Swift are `sealed class`, not `sealed interface`** (re-verified on
-  Kotlin 2.4.20-RC):
+- **Sealed types that cross to Swift are `sealed class`, not `sealed interface`** (verified on
+  Kotlin 2.4.20-RC; the 2.5.0 docs still say generic sealed interfaces get no `sealedType()`):
 
   | | sealed interface | sealed class |
   | --- | --- | --- |
@@ -32,10 +32,22 @@ the Kotlin build warns about any of it; the first signal is the iOS build, or a 
 - **A Kotlin class must not share the module's name.** `CountriesKit` is silently renamed
   `CountriesKit_`; the entry point is `CountriesCore`.
 - **The deployment floor is iOS 18** — generated coroutine support uses `Synchronization.Mutex`.
-- **Kotlin is pinned to 2.4.20 for Swift export** (`KotlinTypedStateFlow<T>`, `sealedType()`).
-- **`export(...)` exports that module's API in full** and is the only way to set `flattenPackage`.
-  Export only modules free of the above.
+- **Kotlin must stay at 2.5.0 or later.** 2.4.20 brought `KotlinTypedStateFlow<T>` and
+  `sealedType()`; 2.5.0 took Swift export to Beta with the `export { swift { } }` DSL this build
+  uses. The old `swiftExport { }` is deprecated, and mixing the two is a build error.
+- **Every direct `api` dependency of `:apple` is exported in full**, and everything else only as
+  far as it leaks into the public API. There is no export list: `xcodeIntegration { configure(dep)
+  { rootPackage = … } }` sets a module's name and root package, and
+  `configure(dep, SwiftExportVisibility.HIDDEN)` keeps one out. Make a dependency `api` only if
+  everything in it is free of the above. `:presenter` is `api` and HIDDEN.
+- **Nothing of Circuit's may be in `:apple`'s public API, and its artifacts are `implementation`.**
+  Exported in full, `circuit-runtime` generates a Kotlin bridge that does not compile (a
+  `MutableMap<KClass<*>, Any>` mismatch); HIDDEN, it omits `Navigator.StateOptions`, which an
+  exported `Navigator` override then names. `SwiftNavigator` holds its `Navigator` as an `internal`
+  `circuitNavigator` for this reason — it is not one.
 - `SwiftNavigator`'s Swift API is **country codes, not `Screen`s** — keep Circuit out of Swift.
+- **`xcodeIntegration { }` must stay in the `swift { }` block.** Without it no
+  `embedSwiftExportForXcode` task is registered and Xcode's Run Script phase fails.
 
 ## Linking SQLite
 
@@ -57,9 +69,10 @@ the Kotlin build warns about any of it; the first signal is the iOS build, or a 
 
 # Inspect the generated Swift without going through Xcode. Swift export registers its tasks only
 # when Xcode's environment variables are present, hence the prefix. Output lands in
-# apple/build/SwiftExport/<target>/Debug/files/.
+# apple/build/SwiftExport/<target>/files/ — one directory per exported Swift module, which is the
+# quickest way to see what reached Swift.
 CONFIGURATION=Debug SDK_NAME=macosx ARCHS=arm64 TARGET_BUILD_DIR=/tmp/se \
-FRAMEWORKS_FOLDER_PATH=Frameworks ./gradlew :apple:macosArm64DebugSwiftExport
+FRAMEWORKS_FOLDER_PATH=Frameworks ./gradlew :apple:macosArm64SwiftExport
 
 # iOS / iPadOS / macOS app. Xcode runs the Gradle export itself, so open the project and hit run
 # rather than building anything first.

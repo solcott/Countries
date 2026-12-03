@@ -49,7 +49,7 @@ Both are ordinary markdown — open the path directly if neither mechanism is av
 | UI | Jetpack Compose; hand-written SwiftUI on Apple — see the `apple-app` skill |
 | Architecture | MVI via [Circuit](https://slackhq.github.io/circuit/) |
 | Presenters outside Compose | [Molecule](https://github.com/cashapp/molecule) — `@Composable` presenter → `StateFlow` for Swift |
-| Swift interop | Kotlin **Swift export** (Alpha) — sealed types → Swift enums, `Flow` → `AsyncSequence` |
+| Swift interop | Kotlin **Swift export** (Beta, Kotlin 2.5) — sealed types → Swift enums, `Flow` → `AsyncSequence` |
 | Dependency injection | [Metro](https://zacsweers.github.io/metro/) |
 | Multiplatform | Kotlin Multiplatform — every library module; `app` is the Android entry point |
 | Compose (KMP) | Compose Multiplatform `foundation` + AndroidX `runtime` — see below |

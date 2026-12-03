@@ -54,10 +54,11 @@ kotlin {
     // apply. Tests run on jsBrowserTest and wasmJsBrowserTest, so they need Chrome.
     commonTest.dependencies { implementation(kotlin("test")) }
 
-    // Build-time only, and needed by webpack.config.d/sqljs.js. devNpm() is available only to
+    // Build-time only, and needed by webpack.config.d/sqljs.js. npmDev() is available only to
     // JS-family source sets, so it is declared per target the same way :network declares the
-    // SQL.js packages themselves.
-    jsMain.dependencies { implementation(devNpm("copy-webpack-plugin", "9.1.0")) }
-    wasmJsMain.dependencies { implementation(devNpm("copy-webpack-plugin", "9.1.0")) }
+    // SQL.js packages themselves. Called bare: since Kotlin 2.5 npmDev() registers the dependency
+    // itself, and wrapping it in implementation() no longer compiles.
+    jsMain.dependencies { npmDev("copy-webpack-plugin", "9.1.0") }
+    wasmJsMain.dependencies { npmDev("copy-webpack-plugin", "9.1.0") }
   }
 }

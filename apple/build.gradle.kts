@@ -1,4 +1,6 @@
 import io.github.solcott.countries.build.Versions
+import org.jetbrains.kotlin.gradle.plugin.mpp.export.SwiftExportVisibility
+import org.jetbrains.kotlin.gradle.swiftexport.ExperimentalSwiftExportDsl
 
 // The Apple entry point: the Kotlin half of the SwiftUI app, exported to Swift and linked by
 // `iosApp/Countries.xcodeproj`. Named `:apple` rather than `:ios` because one export serves
@@ -37,40 +39,55 @@ val frameworkName = "CountriesKit"
 kotlin {
   jvmToolchain(Versions.JVM_TOOLCHAIN)
 
-  // Swift export emits Swift directly rather than going through an Obj-C framework. It is Alpha,
-  // and this module is where the project finds out what that costs.
-  @OptIn(org.jetbrains.kotlin.gradle.swiftexport.ExperimentalSwiftExportDsl::class)
-  swiftExport {
-    moduleName = frameworkName
-    flattenPackage = "io.github.solcott.countries.apple"
+  // Swift export emits Swift directly rather than going through an Obj-C framework. It went Beta in
+  // Kotlin 2.5.0, with a new DSL: `export { swift { } }` replaces `swiftExport { }`, and
+  // `rootPackage` replaces `flattenPackage`.
+  //
+  // **Every direct `api` dependency is now exported in full**, and everything else only as far as
+  // it
+  // leaks into this module's public API. There is no export list any more, so what used to be an
+  // opt-in is now an opt-out: `configure(…, SwiftExportVisibility.HIDDEN)` below is what keeps a
+  // dependency out.
+  //
+  // Exporting a module in full is only safe if *nothing* in it breaks the generator — see
+  // `.claude/skills/apple-app/SKILL.md` for what the generator rejects.
+  export {
+    @OptIn(ExperimentalSwiftExportDsl::class)
+    swift {
+      moduleName = frameworkName
+      rootPackage = "io.github.solcott.countries.apple"
 
-    // `export()` does not mean here what it means on an Obj-C framework. There it is the only way
-    // to get a module's types into the API at all. Swift export already emits everything
-    // *reachable* from this module's public API, so these three would appear regardless — naming
-    // them does one extra thing, and it is the thing worth having: it exports the module's public
-    // API in full, which is the only way to set `flattenPackage`.
-    //
-    // Flattening is what removes an entire file of Swift typealiases. Without it every Kotlin type
-    // is spelled `ExportedKotlinPackages.io.github.solcott.countries.model.Country` at the use
-    // site, because Swift export nests exported declarations under their Kotlin package.
-    //
-    // Exporting a module in full is only safe if *nothing* in it breaks the generator, which is
-    // why `:dataresult` and `:uistate` exist as separate modules at all — see AGENTS.md, and
-    // `.claude/skills/apple-app/SKILL.md` for what the generator rejects.
-    // `:presenter` is deliberately absent: `CountryListScreen.State.nameStartsWithText` is a
-    // Compose `TextFieldState`, and Swift export emits uncompilable Swift for Compose's `Saver`.
-    // Nothing here reaches into `:presenter` anyway — the facade in `AppleUiState.kt` sees to that.
-    export(libs.dataresult) {
-      moduleName = "CountriesDataResult"
-      flattenPackage = "io.github.solcott.dataresult"
-    }
-    export(project(":model")) {
-      moduleName = "CountriesModel"
-      flattenPackage = "io.github.solcott.countries.model"
-    }
-    export(libs.uistate) {
-      moduleName = "CountriesUiState"
-      flattenPackage = "io.github.solcott.uistate"
+      // Without `xcodeIntegration` no `embedSwiftExportForXcode` task is registered at all, and
+      // Xcode's Run Script phase fails to find it.
+      xcodeIntegration {
+        // `rootPackage` is what removes an entire file of Swift typealiases. Without it every
+        // Kotlin
+        // type is spelled `ExportedKotlinPackages.io.github.solcott.countries.model.Country` at the
+        // use site, because Swift export nests exported declarations under their Kotlin package.
+        configure(libs.dataresult) {
+          moduleName = "CountriesDataResult"
+          rootPackage = "io.github.solcott.dataresult"
+        }
+        configure(project(":model")) {
+          moduleName = "CountriesModel"
+          rootPackage = "io.github.solcott.countries.model"
+        }
+        configure(libs.uistate) {
+          moduleName = "CountriesUiState"
+          rootPackage = "io.github.solcott.uistate"
+        }
+
+        // `api` below, so it would otherwise be exported in full — and it cannot be.
+        // `CountryListScreen.State.nameStartsWithText` is a Compose `TextFieldState`, and Swift
+        // export emits uncompilable Swift for Compose's `Saver`. HIDDEN exports it as shallow
+        // declarations: enough to type-check what leaks, nothing Swift can use. The facade in
+        // `AppleUiState.kt` is what Swift sees instead.
+        //
+        // Circuit is kept out a different way — as `implementation`, below, with nothing of it in
+        // the public API. Neither HIDDEN nor a full export works for `circuit-runtime`; see
+        // SwiftNavigator for both failures.
+        configure(project(":presenter"), SwiftExportVisibility.HIDDEN)
+      }
     }
   }
 
@@ -98,20 +115,27 @@ kotlin {
     commonMain.dependencies {
       api(project(":model"))
       api(project(":presenter"))
-      api(libs.circuit.runtime)
-      api(libs.circuit.runtime.screen)
-      // `api` because Swift export emits everything reachable from this module's public API, and
-      // :model's data classes and :presenter's LoadStatus are reachable through the facade.
+      // `api` because Swift export exports a direct `api` dependency in full, which is what these
+      // two
+      // need: :model's data classes and the libraries' LoadStatus are reachable through the facade,
+      // and the tests construct their members.
       api(libs.dataresult)
       api(libs.uistate)
 
       // CoreGraph, and the repositories it vends. Not exported — Swift never sees the graph, only
       // what CountriesKit hands back.
       implementation(project(":shared"))
+      // `implementation`, never `api`: an `api` dependency is exported to Swift in full, and
+      // circuit-runtime's generated bridge does not compile. SwiftNavigator keeps its Navigator
+      // `internal` so that nothing of Circuit's leaks into the public API either.
+      implementation(libs.circuit.runtime)
+      implementation(libs.circuit.runtime.screen)
       // SubPresenter, because CountryListPresenterHolder composes SearchAndFilterPresenter itself
       // — there is no SubCircuitContent here to do it. This artifact also carries `SubUi`, which
       // references Compose `Modifier`; nothing in this module names it, so it stays out of the
-      // linked binary. `implementation`, so it never reaches the Swift export.
+      // linked binary. `implementation`, so Swift export emits only what leaks into the public API
+      // —
+      // and nothing does.
       implementation(libs.circuitx.subcircuit)
       implementation(libs.compose.runtime)
       implementation(libs.kotlinx.coroutines.core)

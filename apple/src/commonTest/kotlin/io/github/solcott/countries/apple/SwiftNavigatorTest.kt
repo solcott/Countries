@@ -15,7 +15,7 @@ class SwiftNavigatorTest {
     val seen = mutableListOf<String>()
     val navigator = SwiftNavigator(onShowCountry = { seen += it }, onPop = {})
 
-    val handled = navigator.goTo(CountryDetailScreen("CA"))
+    val handled = navigator.circuitNavigator.goTo(CountryDetailScreen("CA"))
 
     assertTrue(handled)
     // A code, not a Screen: Circuit's types stay on this side of the bridge.
@@ -27,7 +27,7 @@ class SwiftNavigatorTest {
     val seen = mutableListOf<String>()
     val navigator = SwiftNavigator(onShowCountry = { seen += it }, onPop = {})
 
-    assertTrue(navigator.goTo(CountryListScreen))
+    assertTrue(navigator.circuitNavigator.goTo(CountryListScreen))
 
     // The list is the root and is never navigated *to*. Reported as handled anyway, because
     // returning false would tell Circuit the navigation failed when nothing was asked for.
@@ -38,14 +38,14 @@ class SwiftNavigatorTest {
   fun goToDoesNotChangeTheMirrorUntilSwiftSyncsBack() {
     val navigator = SwiftNavigator(onShowCountry = {}, onPop = {})
 
-    navigator.goTo(CountryDetailScreen("CA"))
+    navigator.circuitNavigator.goTo(CountryDetailScreen("CA"))
 
     // SwiftUI owns the stack: until it says otherwise, nothing has moved.
-    assertEquals(listOf<Screen>(CountryListScreen), navigator.peekBackStack())
+    assertEquals(listOf<Screen>(CountryListScreen), navigator.circuitNavigator.peekBackStack())
 
     navigator.syncFromSwift("CA")
 
-    assertEquals(CountryDetailScreen("CA"), navigator.peek())
+    assertEquals(CountryDetailScreen("CA"), navigator.circuitNavigator.peek())
   }
 
   @Test
@@ -54,7 +54,7 @@ class SwiftNavigatorTest {
     val navigator = SwiftNavigator(onShowCountry = {}, onPop = { pops++ })
     navigator.syncFromSwift("CA")
 
-    val popped = navigator.pop()
+    val popped = navigator.circuitNavigator.pop()
 
     assertEquals(CountryDetailScreen("CA"), popped)
     assertEquals(1, pops)
@@ -65,7 +65,7 @@ class SwiftNavigatorTest {
     var pops = 0
     val navigator = SwiftNavigator(onShowCountry = {}, onPop = { pops++ })
 
-    assertNull(navigator.pop())
+    assertNull(navigator.circuitNavigator.pop())
     assertEquals(0, pops)
   }
 
@@ -78,6 +78,6 @@ class SwiftNavigatorTest {
 
     // peek() returning null would read as "no screens at all", which is never true of a running
     // app.
-    assertEquals(CountryListScreen, navigator.peek())
+    assertEquals(CountryListScreen, navigator.circuitNavigator.peek())
   }
 }

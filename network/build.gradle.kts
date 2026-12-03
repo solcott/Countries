@@ -42,25 +42,20 @@ kotlin {
     }
 
     // npm() is only available to JS-family source sets, so these are declared per target rather
-    // than on webMain. `sql.js` is pinned to what the SQLDelight release expects.
+    // than on webMain. `sql.js` is pinned to what the SQLDelight release expects. Since Kotlin 2.5,
+    // npm() registers the dependency itself — wrapping it in implementation() is deprecated.
     //
     // The worker is a local package rather than a loose file because `new Worker(new URL(…))` has
     // to resolve at bundle time, and a bare specifier resolved out of node_modules is the only
     // shape that works from a *library* module — it is also exactly how the reference worker
     // ships.
     jsMain.dependencies {
-      val worker = npm("countries-sqljs-idb-worker", file("npm/countries-sqljs-idb-worker"))
-      val sqlJs = npm("sql.js", "1.8.0")
-
-      implementation(sqlJs)
-      implementation(worker)
+      npm("sql.js", "1.8.0")
+      npm("countries-sqljs-idb-worker", file("npm/countries-sqljs-idb-worker"))
     }
     wasmJsMain.dependencies {
-      val worker = npm("countries-sqljs-idb-worker", file("npm/countries-sqljs-idb-worker"))
-      val sqlJs = npm("sql.js", "1.8.0")
-
-      implementation(sqlJs)
-      implementation(worker)
+      npm("sql.js", "1.8.0")
+      npm("countries-sqljs-idb-worker", file("npm/countries-sqljs-idb-worker"))
     }
   }
 }

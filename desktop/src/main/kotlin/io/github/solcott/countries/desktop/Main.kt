@@ -1,6 +1,8 @@
 package io.github.solcott.countries.desktop
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,6 +16,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.v2.Window
 import androidx.compose.ui.window.v2.WindowBoundsProvider
@@ -27,6 +30,8 @@ import io.github.solcott.countries.shared.compose.ComposeGraph
 import io.github.solcott.countries.ui.CountriesApp
 import io.github.solcott.countries.ui.LocalFlagFontFamily
 import io.github.solcott.countries.ui.theme.DesktopSkin
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 
 /**
  * `:ui` generates its `Res` class privately, so the window title cannot come from `strings.xml`.
@@ -37,6 +42,20 @@ private val INITIAL_SIZE = DpSize(1100.dp, 800.dp)
 
 /** Narrower or shorter than this and the list rows start truncating. */
 private val MINIMUM_SIZE = DpSize(480.dp, 600.dp)
+
+/**
+ * True only inside the training run that `packageReleaseDistributionForCurrentOS` makes for the AOT
+ * cache (see `buildTypes.release` in build.gradle.kts). The Compose plugin launches the packaged
+ * app with this property and waits for it to exit, recording every class it loads — and a desktop
+ * window never exits on its own, so without [AOT_TRAINING_RUN_LENGTH] the package task hangs.
+ */
+private val isAotTrainingRun = System.getProperty("compose.aot.training-run") == "true"
+
+/**
+ * Long enough to build the graph, compose the first frame and settle the first country query, which
+ * is the startup path the cache is for. Anything after that is not startup.
+ */
+private val AOT_TRAINING_RUN_LENGTH = 15.seconds
 
 /**
  * The desktop entry point, and the jvm counterpart to `:app`'s `MainActivity` and `:web`'s
@@ -81,6 +100,7 @@ private fun applyApplicationName() {
 @OptIn(ExperimentalComposeUiApi::class)
 private fun startApplication() = application {
   val graph = remember { createGraph<ComposeGraph>() }
+  ExitAfterAotTrainingRun()
   // Hoisted out of CountriesApp so Window's onKeyEvent below can pop it, which is also why the
   // saver has to be named: built here, the stack is outside the CircuitCompositionLocals that
   // CountriesApp mounts, so LocalCircuitSaver is not in scope yet.
@@ -143,5 +163,17 @@ private fun startApplication() = application {
         backStack = backStack,
       )
     }
+  }
+}
+
+/**
+ * Quits after [AOT_TRAINING_RUN_LENGTH] inside the AOT training run, and does nothing otherwise.
+ */
+@Composable
+private fun ApplicationScope.ExitAfterAotTrainingRun() {
+  if (!isAotTrainingRun) return
+  LaunchedEffect(Unit) {
+    delay(AOT_TRAINING_RUN_LENGTH)
+    exitApplication()
   }
 }
