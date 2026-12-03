@@ -28,7 +28,10 @@ circuit = "0.40.0"
 # Molecule. Runs a @Composable presenter outside Compose UI and folds it into a StateFlow, which is
 # the only way to drive Circuit's composable-function presenters from a host that is not a
 # composition — i.e. the SwiftUI app. Publishes iosArm64, iosSimulatorArm64 and macosArm64.
-molecule = "2.2.0"
+# 2.3.0 is the floor for PresenterHolder.cancel(): before it, cancelling the scope while
+# launchMolecule was still starting threw "The composition is disposed" — a detail opened and
+# closed quickly enough would crash.
+molecule = "2.3.0"
 
 # AndroidX Compose. The BOM aligns the whole androidx.compose.* family on Android — without it
 # nothing declares `foundation` or `animation`, so they drift to whatever Compose Multiplatform and
