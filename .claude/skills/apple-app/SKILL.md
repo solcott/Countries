@@ -40,11 +40,13 @@ Five things worth knowing:
   Molecule launch are shared; `state` stays declared concretely on each subclass. A
   `PresenterHolder<UiState>` would have its type parameter erased to its upper bound. The Swift side
   *is* generic (`PresenterModel<Holder>`), which is fine: Swift generics are real.
-- **Swift export is why `kotlin` is pinned to 2.4.20.** `StateFlow` arrives as
+- **Swift export is why `kotlin` has a floor, now 2.5.0.** `StateFlow` arrives as
   `KotlinTypedStateFlow<T>` with a typed non-optional `value` and `asAsyncSequence()`; sealed types
-  get a generated `sealedType()` returning an exhaustively switchable Swift enum. Both landed after
-  2.4.10, so dropping below 2.4.20 costs the two things that make the exported API usable from
-  Swift at all.
+  get a generated `sealedType()` returning an exhaustively switchable Swift enum. Both landed in
+  2.4.20, and those two are what make the exported API usable from Swift at all. 2.5.0 took Swift
+  export to Beta and replaced the DSL — `export { swift { xcodeIntegration { … } } }` instead of
+  `swiftExport { }`, `rootPackage` instead of `flattenPackage` — which this build now uses, so 2.5.0
+  is the floor.
 - **Sealed types that cross to Swift are `sealed class`, not `sealed interface`.** The release notes
   say 2.4.20-RC "adds support for sealed classes and interfaces", and that is true of the pattern
   their example shows — *reading* a non-generic hierarchy through `sealedType()`. Two things outside
@@ -69,11 +71,25 @@ Five things worth knowing:
 
   `Event` in the two Screens stays an interface — it has `CircuitUiEvent` as a second supertype, and
   it never crosses to Swift.
-- **`export(project(…))` means something different here than on an Obj-C framework.** Swift export
-  already emits everything reachable from the module's public API, so exporting is not what makes
-  types visible — it is the only way to set `flattenPackage`, and it exports that module's API *in
-  full*. Only `:model` and the `dataresult`/`uistate` libraries are exported, because only they are free of
-  anything the generator rejects.
+- **What Swift sees is decided by `api` versus `implementation`, not by an export list.** Since
+  Kotlin 2.5.0 every direct `api` dependency of `:apple` is exported *in full*, and every other
+  dependency only as far as it leaks into the public API. `xcodeIntegration { configure(dep) { … } }`
+  names a module and sets its `rootPackage`; `configure(dep, SwiftExportVisibility.HIDDEN)` turns
+  one into shallow declarations. Only `:model` and the `dataresult`/`uistate` libraries are exported
+  in full, because only they are free of anything the generator rejects. `:presenter` is `api` and
+  HIDDEN.
+
+  **Circuit had to come off the public API entirely, in 2.5.0.** `SwiftNavigator` used to *be* a
+  Circuit `Navigator`, with `circuit-runtime` and `circuit-runtime-screen` as `api`. Under the new
+  rules both ways of exporting `circuit-runtime` fail. In full, its generated Kotlin bridge does not
+  compile: `Argument type mismatch: actual type is 'MutableMap<Any?, Any?>', but
+  'MutableMap<KClass<*>, Any>' was expected`. HIDDEN, the shallow module omits
+  `Navigator.StateOptions`, and the app fails with `no type named
+  '_ExportedKotlinPackages_com_slack_circuit_runtime_Navigator_StateOptions'` — the exported
+  `resetRoot` override names it. So `SwiftNavigator` now holds its `Navigator` as an `internal`
+  `circuitNavigator`, and both Circuit artifacts are `implementation`. The Swift side did not change:
+  it only ever called the constructor and `syncFromSwift`. The export shrank to the three modules
+  above, plus stdlib, coroutines and kmp-parcelize's runtime.
 - **`-lsqlite3` moved to Xcode.** Swift export produces a static library, which records no linker
   options, so SQLiter's symbols resolve at the app link via `OTHER_LDFLAGS`.
 - **`sqlite3_enable_load_extension` and `sqlite3_load_extension` are defined by this project**, in
@@ -148,9 +164,10 @@ files need no project edit.
 
 ## Swift export bugs worth reporting
 
-Found while porting, all against Kotlin 2.4.20 (Beta2, and still present on RC), none of them
-documented. A YouTrack search
-turned up no existing report for either of the first two, though that search was shallow:
+Found while porting, against Kotlin 2.4.20 (Beta2, and still present on RC), none of them
+documented. 1–4 have not been re-tested on 2.5.0; the 2.5.0 docs still say generic sealed
+interfaces get no `sealedType()`. 5 is new in 2.5.0. A YouTrack search turned up no existing report
+for either of the first two, though that search was shallow:
 
 1. **A generic sealed interface generates Swift that does not compile.** `sealed interface
    Outcome<out T>` produces `cannot convert value of type '…Outcome_Data' to specified type
@@ -167,7 +184,11 @@ turned up no existing report for either of the first two, though that search was
    makes any Compose type in the exported API fatal.
 4. **The generated coroutine support requires iOS 18** (`Synchronization.Mutex`) with no
    documentation of a minimum OS, and no diagnostic beyond a Swift compile error deep in generated
-   code.
+   code. (The 2.5.0 docs now state the iOS 18 / macOS 15 floor.)
+5. **`circuit-runtime` cannot be exported either way on 2.5.0.** In full, the generated Kotlin bridge
+   passes a `MutableMap<Any?, Any?>` where `MutableMap<KClass<*>, Any>` is expected. Shallow
+   (`SwiftExportVisibility.HIDDEN`), it drops `Navigator.StateOptions` even though an exported
+   override in another module names it. Workaround: keep the type out of the public API.
 
 
 ## Testing the Apple app

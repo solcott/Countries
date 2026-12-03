@@ -57,7 +57,8 @@ when bumping; never delete them.** For a Compose, BOM, Kotlin or material3 bump,
 - Kotlin-family plugins (`plugin.compose`, `plugin.parcelize`, `plugin.serialization`) and
   `org.jetbrains.compose.hot-reload` are applied **by id with no version**. The root buildscript
   classpath forces the KGP and Compose-compiler versions Metro needs, so check that force when
-  bumping `kotlin`. **`kotlin` is pinned to 2.4.20 for Swift export.**
+  bumping `kotlin`. **`kotlin` must stay at 2.5.0 or later for Swift export** (the
+  `export { swift { } }` DSL) — see `swift-export.md`.
 - Modules target **Java 17** via `Versions` in `build-logic`. A module script can
   `import io.github.solcott.countries.build.Versions` — `Versions.class` rides in the same
   `build-logic.jar` as the plugin descriptors, so applying any convention (every module applies at

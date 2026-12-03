@@ -48,7 +48,7 @@ class PresenterHolderTest {
   fun countryListHolderEmitsStateFromTheComposablePresenter() = runTest {
     val holder =
       CountryListPresenterHolder(
-        navigator = SwiftNavigator(onShowCountry = {}, onPop = {}),
+        navigator = SwiftNavigator(onShowCountry = {}, onPop = {}).circuitNavigator,
         countryRepository =
           FakeCountryRepository(
             countriesAsFlow = { _, _ -> flowOf(Outcome.Data(listOf(canada), Origin.Network)) },
@@ -74,7 +74,7 @@ class PresenterHolderTest {
   fun countryListHolderSurfacesContinentsFromTheSubCircuit() = runTest {
     val holder =
       CountryListPresenterHolder(
-        navigator = SwiftNavigator(onShowCountry = {}, onPop = {}),
+        navigator = SwiftNavigator(onShowCountry = {}, onPop = {}).circuitNavigator,
         countryRepository = FakeCountryRepository(),
         continentRepository =
           FakeContinentRepository(
@@ -100,7 +100,7 @@ class PresenterHolderTest {
   fun searchReachesTheCountryQuery() = runTest {
     val holder =
       CountryListPresenterHolder(
-        navigator = SwiftNavigator(onShowCountry = {}, onPop = {}),
+        navigator = SwiftNavigator(onShowCountry = {}, onPop = {}).circuitNavigator,
         countryRepository =
           FakeCountryRepository(
             countriesAsFlow = { name, _ ->
@@ -133,7 +133,7 @@ class PresenterHolderTest {
   fun togglingAContinentReachesTheCountryQuery() = runTest {
     val holder =
       CountryListPresenterHolder(
-        navigator = SwiftNavigator(onShowCountry = {}, onPop = {}),
+        navigator = SwiftNavigator(onShowCountry = {}, onPop = {}).circuitNavigator,
         countryRepository =
           FakeCountryRepository(
             countriesAsFlow = { _, codes ->
@@ -169,7 +169,8 @@ class PresenterHolderTest {
     var navigatedTo: String? = null
     val holder =
       CountryListPresenterHolder(
-        navigator = SwiftNavigator(onShowCountry = { navigatedTo = it }, onPop = {}),
+        navigator =
+          SwiftNavigator(onShowCountry = { navigatedTo = it }, onPop = {}).circuitNavigator,
         countryRepository =
           FakeCountryRepository(
             countriesAsFlow = { _, _ -> flowOf(Outcome.Data(listOf(canada), Origin.Network)) },

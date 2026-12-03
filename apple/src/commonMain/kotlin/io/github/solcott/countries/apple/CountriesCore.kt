@@ -25,7 +25,7 @@ class CountriesCore {
 
   fun countryListPresenter(navigator: SwiftNavigator): CountryListPresenterHolder =
     CountryListPresenterHolder(
-      navigator = navigator,
+      navigator = navigator.circuitNavigator,
       countryRepository = graph.countryRepository,
       continentRepository = graph.continentRepository,
     )
@@ -36,7 +36,7 @@ class CountriesCore {
   ): CountryDetailPresenterHolder =
     CountryDetailPresenterHolder(
       screen = CountryDetailScreen(code),
-      navigator = navigator,
+      navigator = navigator.circuitNavigator,
       countryRepository = graph.countryRepository,
     )
 }
