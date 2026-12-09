@@ -98,7 +98,7 @@ coroutines = "1.11.0"
 kotlinxBrowser = "0.6.1"
 
 # Multiplatform logging. Logcat on Android, NSLog on Apple, console on js/wasm — no init needed.
-kermit = "2.2.0"
+kermit = "2.2.1"
 
 # Test
 junit = "4.13.2"
