@@ -215,7 +215,7 @@ kotlin-compose-compiler-plugin = { module = "org.jetbrains.kotlin:compose-compil
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 dependency-sorter = { id = "com.squareup.sort-dependencies", version = "0.21.0" }
-detekt = { id = "dev.detekt", version = "2.0.0-alpha.7" }
+detekt = { id = "dev.detekt", version = "2.0.0-alpha.8" }
 metro = { id = "dev.zacsweers.metro", version.ref = "metro" }
 apollo = { id = "com.apollographql.apollo", version.ref = "apollo" }
 # Applied by :presenter only. @CircuitSerializable is a @MetaSerializable, so this is what actually
